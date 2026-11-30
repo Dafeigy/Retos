@@ -62,6 +62,11 @@ fn create_bom_project(state: State<AppState>, input: BomProjectInput) -> Result<
 }
 
 #[tauri::command]
+fn delete_bom_project(state: State<AppState>, id: String) -> Result<(), String> {
+    db::delete_bom_project(&mut *state.connection()?, &id)
+}
+
+#[tauri::command]
 fn update_bom_project(
     state: State<AppState>,
     id: String,
@@ -215,6 +220,7 @@ pub fn run() {
             save_storage_box,
             delete_storage_box,
             create_bom_project,
+            delete_bom_project,
             update_bom_project,
             update_bom_project_metadata,
             create_movement,

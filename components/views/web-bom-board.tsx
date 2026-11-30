@@ -18,6 +18,8 @@ export function WebBomBoard({ projects }: { projects: BomProject[] }) {
     await request(`/api/bom-projects/${encodeURIComponent(id)}`, "PATCH", { status }); router.refresh()
   }} editProject={async (id: string, name: string, description: string, startDate: string) => {
     await request(`/api/bom-projects/${encodeURIComponent(id)}`, "PATCH", { name, description, startDate }); router.refresh()
+  }} deleteProject={async (id: string) => {
+    await request(`/api/bom-projects/${encodeURIComponent(id)}`, "DELETE", {}); router.refresh()
   }} />
 }
 

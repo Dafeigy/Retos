@@ -51,3 +51,11 @@ export async function updateBomProject(id: string, status?: BomProjectStatus, co
   if (!fields.length) return
   await d1Query(`UPDATE bom_projects SET ${fields.join(",")},updated_at=${nextVersion} WHERE id=? AND deleted_at IS NULL`, [...params, id])
 }
+
+export async function deleteBomProject(id: string) {
+  if (!isD1Configured()) throw new Error("D1_NOT_CONFIGURED")
+  await ensureSyncSchema()
+  const project = await getBomProject(id)
+  if (!project) throw new Error("PROJECT_NOT_FOUND")
+  await d1Query(`UPDATE bom_projects SET deleted_at=${nextVersion},updated_at=${nextVersion} WHERE id=? AND deleted_at IS NULL`, [id])
+}

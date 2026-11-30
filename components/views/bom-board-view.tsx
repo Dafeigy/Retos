@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState, type FormEvent } from "react"
-import { ChevronDownIcon, LoaderCircleIcon, PencilIcon, PlusIcon, SearchIcon } from "lucide-react"
+import { ChevronDownIcon, LoaderCircleIcon, PencilIcon, PlusIcon, SearchIcon, Trash2Icon } from "lucide-react"
 import { NavigationLink } from "@/components/navigation-link"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -24,14 +24,16 @@ const statusTone: Record<BomProjectStatus, string> = {
   "完成": "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-300",
 }
 
-export function BomBoardView({ projects, createProject, changeStatus, editProject }: {
+export function BomBoardView({ projects, createProject, changeStatus, editProject, deleteProject }: {
   projects: BomProject[]
   createProject: (name: string, description: string, fileName: string, rows: BomRow[], startDate: string) => Promise<void>
   changeStatus: (id: string, status: BomProjectStatus) => Promise<void>
   editProject: (id: string, name: string, description: string, startDate: string) => Promise<void>
+  deleteProject: (id: string) => Promise<void>
 }) {
   const [createOpen, setCreateOpen] = useState(false)
   const [editing, setEditing] = useState<BomProject | null>(null)
+  const [deleting, setDeleting] = useState<BomProject | null>(null)
   const [name, setName] = useState("")
   const [description, setDescription] = useState("")
   const [startDate, setStartDate] = useState(today)
@@ -76,6 +78,14 @@ export function BomBoardView({ projects, createProject, changeStatus, editProjec
     finally { setSaving(false) }
   }
 
+  async function confirmDelete() {
+    if (!deleting) return
+    setError(""); setSaving(true)
+    try { await deleteProject(deleting.id); setDeleting(null) }
+    catch (reason) { setError(reason instanceof Error ? reason.message : "删除项目失败。") }
+    finally { setSaving(false) }
+  }
+
   return <div className="mx-auto max-w-[1680px] space-y-5">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><p className="font-mono text-xs tracking-[0.16em] text-muted-foreground uppercase">iBOM projects</p><h2 className="mt-1 text-2xl font-semibold tracking-tight">项目看板</h2></div>
@@ -99,7 +109,7 @@ export function BomBoardView({ projects, createProject, changeStatus, editProjec
             <TableCell className="font-mono text-xs tabular-nums">{project.start_date || project.created_at.slice(0, 10)}</TableCell>
             <TableCell className="font-mono text-xs">{projectRows(project).length}</TableCell>
             <TableCell><div className="flex items-center gap-2"><div role="progressbar" aria-label={`${project.name} 工程进度`} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="h-1.5 min-w-20 flex-1 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} /></div><span className="w-9 text-right font-mono text-xs tabular-nums text-muted-foreground">{progress}%</span></div></TableCell>
-            <TableCell className="pr-5 text-right"><Button variant="ghost" size="icon-sm" aria-label={`编辑${project.name}`} className="cursor-pointer" onClick={() => openEdit(project)}><PencilIcon /></Button></TableCell>
+            <TableCell className="pr-5 text-right"><div className="flex justify-end"><Button variant="ghost" size="icon-sm" aria-label={`编辑${project.name}`} className="cursor-pointer" onClick={() => openEdit(project)}><PencilIcon /></Button><Button variant="ghost" size="icon-sm" aria-label={`删除${project.name}`} className="cursor-pointer text-destructive hover:text-destructive" onClick={() => { setError(""); setDeleting(project) }}><Trash2Icon /></Button></div></TableCell>
           </TableRow>
         })}</TableBody>
       </Table>
@@ -124,6 +134,10 @@ export function BomBoardView({ projects, createProject, changeStatus, editProjec
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <DialogFooter><Button type="button" variant="outline" onClick={() => setEditing(null)}>取消</Button><Button type="submit" disabled={saving} className="cursor-pointer">{saving && <LoaderCircleIcon className="animate-spin" />}保存修改</Button></DialogFooter>
       </form>
+    </DialogContent></Dialog>
+    <Dialog open={Boolean(deleting)} onOpenChange={(open) => { if (!open && !saving) setDeleting(null) }}><DialogContent><DialogHeader><DialogTitle>删除项目</DialogTitle><DialogDescription>确定删除“{deleting?.name}”吗？删除后该项目将从看板移除，并同步到其他设备。</DialogDescription></DialogHeader>
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <DialogFooter><Button type="button" variant="outline" disabled={saving} onClick={() => setDeleting(null)}>取消</Button><Button type="button" variant="destructive" disabled={saving} onClick={() => void confirmDelete()} className="cursor-pointer">{saving && <LoaderCircleIcon className="animate-spin" />}删除项目</Button></DialogFooter>
     </DialogContent></Dialog>
   </div>
 }

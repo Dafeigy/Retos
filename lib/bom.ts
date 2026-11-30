@@ -180,7 +180,7 @@ function valueMatches(value: string, item: ComponentItem, kind: PassiveKind | nu
 
 function primaryMatches(row: BomRow, item: ComponentItem, kind: PassiveKind | null) {
   if (normalizedText(row.comment) === normalizedText(item.name)) return true
-  return Boolean(kind && itemKind(item) === kind && valueMatches(row.comment, item, kind))
+  return Boolean(kind && itemKind(item) === kind && [row.value, row.comment].some((value) => value.trim() && valueMatches(value, item, kind)))
 }
 
 export function matchBomRow(row: BomRow, items: ComponentItem[]): BomMatch {

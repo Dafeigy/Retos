@@ -30,11 +30,20 @@ export function AddComponentDialog({ categories, items = [], open: controlledOpe
   const [category, setCategory] = useState("")
   const [categoryInput, setCategoryInput] = useState("")
   const [name, setName] = useState("")
+  const [packageName, setPackageName] = useState("")
+  const [value, setValue] = useState("")
   const [duplicate, setDuplicate] = useState<{ item: ComponentItem; incomingQuantity: number } | null>(null)
   const [pendingStock, setPendingStock] = useState<{ item: ComponentItem; quantity: number } | null>(null)
   const [nameWasAutoFilled, setNameWasAutoFilled] = useState(false)
   const open = controlledOpen ?? internalOpen
   const options = useMemo(() => Array.from(new Set([...defaultCategories, ...categories])).filter(Boolean), [categories])
+  const matchingItem = useMemo(() => {
+    if (!category.trim() || !name.trim() || !packageName.trim()) return null
+    return items.find((item) => item.category.trim() === category.trim()
+      && item.name.trim() === name.trim()
+      && item.package.trim() === packageName.trim()
+      && item.value.trim() === value.trim()) ?? null
+  }, [category, items, name, packageName, value])
 
   const autoNameCategories = new Set(["电阻", "电容", "电感"])
 
@@ -74,6 +83,8 @@ export function AddComponentDialog({ categories, items = [], open: controlledOpe
       setCategory("")
       setCategoryInput("")
       setName("")
+      setPackageName("")
+      setValue("")
       setNameWasAutoFilled(false)
     }
   }
@@ -88,12 +99,12 @@ export function AddComponentDialog({ categories, items = [], open: controlledOpe
     const data = Object.fromEntries(new FormData(event.currentTarget))
     data.category = category
     const quantity = Number(data.quantity)
-    const matchingItem = items.find((item) => item.category.trim() === category.trim()
+    const matched = items.find((item) => item.category.trim() === category.trim()
       && item.name.trim() === name.trim()
       && item.package.trim() === String(data.package ?? "").trim()
       && item.value.trim() === String(data.value ?? "").trim())
-    if (matchingItem) {
-      setDuplicate({ item: matchingItem, incomingQuantity: quantity })
+    if (matched) {
+      setDuplicate({ item: matched, incomingQuantity: quantity })
       return
     }
 
@@ -121,7 +132,7 @@ export function AddComponentDialog({ categories, items = [], open: controlledOpe
       setDuplicate(null)
       return
     }
-    setPendingStock({ item: duplicate.item, quantity: duplicate.item.quantity + duplicate.incomingQuantity })
+    setPendingStock({ item: duplicate.item, quantity: duplicate.incomingQuantity })
     setDuplicate(null)
     closeDialog(false)
   }
@@ -130,6 +141,11 @@ export function AddComponentDialog({ categories, items = [], open: controlledOpe
     <Drawer open={open} onOpenChange={closeDialog} swipeDirection="right">
       {showTrigger ? <DrawerTrigger render={<Button className="cursor-pointer" />}><PlusIcon />新增元件</DrawerTrigger> : null}
       <DrawerContent mobileFullWidth>
+        {matchingItem ? (
+          <p className="mx-5 mt-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-sm text-amber-900 dark:text-amber-200" role="status">
+            已存在相同元件（当前库存 {matchingItem.quantity}）。保存时需确认；确认后将用本次设定的库存数量覆盖现有数量。
+          </p>
+        ) : null}
         <DrawerHeader>
           <DrawerTitle>新增元件</DrawerTitle>
           <DrawerDescription>名称可重复；以分类、封装与参数区分不同器件。</DrawerDescription>
@@ -162,7 +178,15 @@ export function AddComponentDialog({ categories, items = [], open: controlledOpe
             {fields.map(([fieldName, label, placeholder, required]) => (
               <div key={fieldName} className="space-y-2">
                 <Label htmlFor={fieldName}>{label} {required ? <span className="text-destructive">*</span> : null}</Label>
-                <Input id={fieldName} name={fieldName} value={fieldName === "name" ? name : fieldName === "location" && initialLocation ? initialLocation : undefined} readOnly={fieldName === "location" && locationReadOnly} placeholder={placeholder} required={required} onChange={fieldName === "name" ? (event) => changeName(event.target.value) : undefined} />
+              <Input
+                id={fieldName}
+                name={fieldName}
+                value={fieldName === "name" ? name : fieldName === "package" ? packageName : fieldName === "value" ? value : fieldName === "location" && initialLocation ? initialLocation : undefined}
+                readOnly={fieldName === "location" && locationReadOnly}
+                placeholder={placeholder}
+                required={required}
+                onChange={fieldName === "name" ? (event) => changeName(event.target.value) : fieldName === "package" ? (event) => setPackageName(event.target.value) : fieldName === "value" ? (event) => setValue(event.target.value) : undefined}
+              />
               </div>
             ))}
             <div className="space-y-2"><Label htmlFor="quantity">初始库存</Label><Input id="quantity" name="quantity" type="number" min="0" step="1" defaultValue="0" required /></div>
@@ -182,12 +206,12 @@ export function AddComponentDialog({ categories, items = [], open: controlledOpe
           <DialogHeader>
             <DialogTitle>元件已在库存中</DialogTitle>
             <DialogDescription>
-              {duplicate ? `“${duplicate.item.name} · ${duplicate.item.package} · ${duplicate.item.value || "无参数"}”已存在。要将本次入库数量加入该元件库存吗？` : ""}
+              {duplicate ? `“${duplicate.item.name} · ${duplicate.item.package} · ${duplicate.item.value || "无参数"}”当前库存为 ${duplicate.item.quantity}。确认后会将库存数量覆盖为 ${duplicate.incomingQuantity}。` : ""}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setDuplicate(null)}>取消</Button>
-            <Button type="button" onClick={confirmDuplicate}>转为更新库存</Button>
+            <Button type="button" onClick={confirmDuplicate}>确认并覆盖库存</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -197,7 +221,7 @@ export function AddComponentDialog({ categories, items = [], open: controlledOpe
           location={pendingStock.item.location || "未分配货位"}
           open
           initialQuantity={pendingStock.quantity}
-          initialNote="重复元件入库"
+          initialNote="总览格子录入，覆盖库存数量"
           onOpenChange={(nextOpen) => !nextOpen && setPendingStock(null)}
         />
       ) : null}

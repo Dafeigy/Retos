@@ -1,5 +1,5 @@
 import { requireSession } from "@/lib/auth/require-session"
-import { getBomProject, updateBomProject, updateBomProjectMetadata } from "@/lib/bom-project-data"
+import { deleteBomProject, getBomProject, updateBomProject, updateBomProjectMetadata } from "@/lib/bom-project-data"
 import { bomStatuses, isProjectDate, type BomProjectStatus } from "@/lib/bom-project"
 
 export async function GET(_: Request, { params }: RouteContext<"/api/bom-projects/[id]">) {
@@ -20,5 +20,16 @@ export async function PATCH(request: Request, { params }: RouteContext<"/api/bom
     return Response.json({ ok: true })
   } catch (error) {
     return Response.json({ message: error instanceof Error && error.message === "PROJECT_NOT_FOUND" ? "项目不存在。" : "更新项目失败。" }, { status: error instanceof Error && error.message === "PROJECT_NOT_FOUND" ? 404 : 500 })
+  }
+}
+
+export async function DELETE(_: Request, { params }: RouteContext<"/api/bom-projects/[id]">) {
+  await requireSession()
+  try {
+    await deleteBomProject((await params).id)
+    return Response.json({ ok: true })
+  } catch (error) {
+    const missing = error instanceof Error && error.message === "PROJECT_NOT_FOUND"
+    return Response.json({ message: missing ? "项目不存在。" : "删除项目失败。" }, { status: missing ? 404 : 500 })
   }
 }

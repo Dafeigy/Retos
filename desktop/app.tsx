@@ -17,7 +17,7 @@ import { BomBoardView } from "@/components/views/bom-board-view"
 import { BomProjectDetail } from "@/components/views/bom-project-detail"
 import { WaitlistView } from "@/components/views/waitlist-view"
 import { inventoryOverview } from "@/lib/inventory-types"
-import { createBomProject, createMovement, deleteStorageBox, saveComponent, saveStorageBox, setStockQuantity, updateBomProject, updateBomProjectMetadata, type Snapshot, type SyncReport } from "./api"
+import { createBomProject, createMovement, deleteBomProject, deleteStorageBox, saveComponent, saveStorageBox, setStockQuantity, updateBomProject, updateBomProjectMetadata, type Snapshot, type SyncReport } from "./api"
 import { DesktopSettings } from "./settings"
 
 function DesktopLink({ href, ...props }: NavigationLinkProps) { return <a {...props} href={`#${href}`} /> }
@@ -100,9 +100,9 @@ export function DesktopApp() {
                 : pathname === "/waitlist" 
                   ? <WaitlistView />
                   : pathname === "/bom"
-                  ? <BomBoardView projects={snapshot.projects} createProject={async (name, description, fileName, rows, startDate) => { await createBomProject(name, description, fileName, rows, startDate); await refresh() }} changeStatus={async (id, status) => { await updateBomProject(id, status); await refresh() }} editProject={async (id, name, description, startDate) => { await updateBomProjectMetadata(id, name, description, startDate); await refresh() }} />
+                  ? <BomBoardView projects={snapshot.projects} createProject={async (name, description, fileName, rows, startDate) => { await createBomProject(name, description, fileName, rows, startDate); await refresh() }} changeStatus={async (id, status) => { await updateBomProject(id, status); await refresh() }} editProject={async (id, name, description, startDate) => { await updateBomProjectMetadata(id, name, description, startDate); await refresh() }} deleteProject={async (id) => { await deleteBomProject(id); await refresh() }} />
                   : pathname.startsWith("/bom/")
-                  ? activeBomProject ? <BomProjectDetail key={`${activeBomProject.id}:${activeBomProject.updated_at}`} project={activeBomProject} items={snapshot.components} boxes={snapshot.boxes} saveCompleted={async (completed) => { await updateBomProject(activeBomProject.id, undefined, completed); await refresh() }} /> : <p role="alert">项目不存在。请返回 iBOM 项目看板。</p>
+                  ? activeBomProject ? <BomProjectDetail key={`${activeBomProject.id}:${activeBomProject.updated_at}`} project={activeBomProject} items={snapshot.components} boxes={snapshot.boxes} saveCompleted={async (completed) => { await updateBomProject(activeBomProject.id, undefined, completed); await refresh() }} refreshInventory={refresh} /> : <p role="alert">项目不存在。请返回 iBOM 项目看板。</p>
                     : pathname === "/alerts" 
                     ? <AlertsView items={snapshot.components} /> 
                       : <>

@@ -20,6 +20,10 @@ export async function updateBomProject(id: string, status?: string, completed?: 
   await invoke("update_bom_project", { id, status: status ?? null, completed: completed ?? null })
 }
 
+export async function deleteBomProject(id: string) {
+  await invoke("delete_bom_project", { id })
+}
+
 function optionalNumber(value: unknown) { return value === "" || value === undefined || value === null ? null : Number(value) }
 
 export async function saveComponent(data: InventoryForm, id: string | null = null) {

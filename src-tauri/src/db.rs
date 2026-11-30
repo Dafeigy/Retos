@@ -360,6 +360,26 @@ pub fn update_bom_project_metadata(
     tx.commit().map_err(db_error)
 }
 
+pub fn delete_bom_project(conn: &mut Connection, id: &str) -> Result<(), String> {
+    let tx = conn.transaction().map_err(db_error)?;
+    let previous: String = tx
+        .query_row(
+            "SELECT updated_at FROM bom_projects WHERE id=? AND deleted_at IS NULL",
+            [id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(db_error)?
+        .ok_or("项目不存在。")?;
+    let now = next_timestamp(Some(&previous))?;
+    tx.execute(
+        "UPDATE bom_projects SET deleted_at=?,updated_at=?,dirty=1 WHERE id=? AND deleted_at IS NULL",
+        params![now, now, id],
+    )
+    .map_err(db_error)?;
+    tx.commit().map_err(db_error)
+}
+
 pub fn snapshot(conn: &Connection) -> Result<Snapshot, String> {
     Ok(Snapshot { components: components(conn, false)?, movements: movements(conn, false)?, boxes: storage_boxes(conn, false)?, projects: bom_projects(conn, false)?, pending: conn.query_row("SELECT (SELECT COUNT(*) FROM components WHERE dirty=1)+(SELECT COUNT(*) FROM stock_movements WHERE dirty=1)+(SELECT COUNT(*) FROM storage_boxes WHERE dirty=1)+(SELECT COUNT(*) FROM bom_projects WHERE dirty=1)", [], |r| r.get(0)).map_err(db_error)? })
 }
